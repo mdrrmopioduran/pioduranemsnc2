@@ -35,8 +35,19 @@ export function HomeDashboard() {
 
   const { t } = useTranslation()
 
-  // Time-based greeting
-  const hour = new Date().getHours()
+  // Use mounted state to avoid hydration mismatch from Date-dependent values
+  const [mounted, setMounted] = React.useState(false)
+  const [currentHour, setCurrentHour] = React.useState(12)
+  const [todayStr, setTodayStr] = React.useState('')
+
+  React.useEffect(() => {
+    setCurrentHour(new Date().getHours())
+    setTodayStr(new Date().toISOString().split('T')[0])
+    setMounted(true)
+  }, [])
+
+  // Time-based greeting (safe for SSR)
+  const hour = mounted ? currentHour : 12
   const greetingKey = hour < 12 ? 'home.goodMorning' : hour < 17 ? 'home.goodAfternoon' : 'home.goodEvening'
   const greeting = `${t(greetingKey)}, ${t('home.greeting')}!`
 
@@ -52,9 +63,8 @@ export function HomeDashboard() {
   const badgesEarned = progress.badges.length
   const totalBadges = BADGE_DEFINITIONS.length
 
-  // Daily challenge check
-  const todayStr = new Date().toISOString().split('T')[0]
-  const challengeDoneToday = progress.dailyChallengeCompleted?.startsWith(todayStr)
+  // Daily challenge check (safe for SSR)
+  const challengeDoneToday = mounted && todayStr ? progress.dailyChallengeCompleted?.startsWith(todayStr) : false
 
   // Last viewed topic
   const lastViewedTopic = progress.lastViewedTopic

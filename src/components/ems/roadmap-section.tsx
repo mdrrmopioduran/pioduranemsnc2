@@ -126,8 +126,9 @@ function HeroWelcomeDashboard({ progress, t }: { progress: ReturnType<typeof use
     return () => clearInterval(timer)
   }, [])
 
-  // Time of day greeting
-  const hour = new Date().getHours()
+  // Time of day greeting (safe for SSR — avoids hydration mismatch)
+  const [hour, setHour] = React.useState(12)
+  React.useEffect(() => { setHour(new Date().getHours()) }, [])
   const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening'
 
   return (

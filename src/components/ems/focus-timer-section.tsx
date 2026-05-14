@@ -166,9 +166,10 @@ export function FocusTimerSection() {
     : config.minutes * 60
   const progressPercent = ((totalSeconds - remainingSeconds) / totalSeconds) * 100
 
-  // Read today's stats
-  const today = new Date().toISOString().split('T')[0]
-  const isToday = progress.lastFocusDate === today
+  // Read today's stats (safe for SSR — avoids hydration mismatch)
+  const [today, setToday] = React.useState('')
+  React.useEffect(() => { setToday(new Date().toISOString().split('T')[0]) }, [])
+  const isToday = today ? progress.lastFocusDate === today : false
   const sessionsToday = isToday ? progress.focusSessionsToday : 0
   const minutesToday = isToday ? progress.focusMinutesToday : 0
   const focusXpToday = sessionsToday * XP_PER_FOCUS_SESSION

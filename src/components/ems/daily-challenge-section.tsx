@@ -54,8 +54,10 @@ export function DailyChallengeSection() {
     return () => clearTimeout(timeout)
   }, [])
 
-  const today = new Date().toISOString().split('T')[0]
-  const isCompletedToday = progress.dailyChallengeCompleted.startsWith(today)
+  // Date-dependent value (safe for SSR — avoids hydration mismatch)
+  const [today, setToday] = React.useState('')
+  React.useEffect(() => { setToday(new Date().toISOString().split('T')[0]) }, [])
+  const isCompletedToday = today ? progress.dailyChallengeCompleted.startsWith(today) : false
 
   // Select 5 random questions based on today's date
   const dailyQuestions = useMemo(() => {
