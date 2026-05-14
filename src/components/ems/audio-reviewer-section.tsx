@@ -36,7 +36,7 @@ const audioTracks: AudioTrack[] = [
     id: 'patient-assessment-bls',
     title: 'Patient Assessment and BLS Skills',
     titleFil: 'Patient Assessment at Basic Life Support (BLS) Skills',
-    filename: 'Patient Assessment and Basic Life Support (BLS) skills.mp3',
+    filename: 'patient-assessment-bls-skills.mp3',
     duration: 0,
     category: 'bls',
     icon: Heart,
@@ -48,7 +48,7 @@ const audioTracks: AudioTrack[] = [
     id: 'ems-assessment-podcast',
     title: 'EMS Assessment Podcast Simulation',
     titleFil: 'Simulation ng EMS Assessment sa Podcast',
-    filename: 'Simulation ng EMS Assessment sa Podcast.mp3',
+    filename: 'ems-assessment-podcast-simulation.mp3',
     duration: 0,
     category: 'assessment',
     icon: Mic,
@@ -60,7 +60,7 @@ const audioTracks: AudioTrack[] = [
     id: 'ems-nc2-qa',
     title: 'EMS NC II Assessment Q&A',
     titleFil: 'Mga Tanong at Sagot sa EMS NC II Assessment',
-    filename: 'Mga Tanong at Sagot sa EMS NC II Assessment.mp3',
+    filename: 'ems-nc2-assessment-qa.mp3',
     duration: 0,
     category: 'assessment',
     icon: GraduationCap,
@@ -72,7 +72,7 @@ const audioTracks: AudioTrack[] = [
     id: 'vehicular-accident-sim',
     title: 'Vehicular Accident Response Simulation',
     titleFil: 'Simulation ng Vehicular Accident Response',
-    filename: 'Simulation ng Vehicular Accident Response.mp3',
+    filename: 'vehicular-accident-response.mp3',
     duration: 0,
     category: 'simulation',
     icon: Truck,
@@ -84,7 +84,7 @@ const audioTracks: AudioTrack[] = [
     id: 'first-aid-guide',
     title: 'Quick First Aid Guide',
     titleFil: 'Mabilisang Gabay sa Unang Lunas',
-    filename: 'NoteGPT_AI_Podcast_Mabilisang Gabay sa Unang Lunas.mp3',
+    filename: 'quick-first-aid-guide.mp3',
     duration: 0,
     category: 'first-aid',
     icon: AlertTriangle,
@@ -96,7 +96,7 @@ const audioTracks: AudioTrack[] = [
     id: 'road-safety-ep1',
     title: 'Road Safety Tips for EMS Drivers (EP1)',
     titleFil: 'Road Safety Tips para sa EMS Drivers (EP1)',
-    filename: 'Road Safety Tips para sa EMS Drivers (EP1).mp3',
+    filename: 'road-safety-tips-ep1.mp3',
     duration: 0,
     category: 'safety',
     icon: ShieldCheck,
@@ -108,7 +108,7 @@ const audioTracks: AudioTrack[] = [
     id: 'road-safety-ep2',
     title: 'Road Safety Tips for EMS Drivers (EP2)',
     titleFil: 'Road Safety Tips para sa EMS Drivers (EP2)',
-    filename: 'Road Safety Tips para sa EMS Drivers (EP2).mp3',
+    filename: 'road-safety-tips-ep2.mp3',
     duration: 0,
     category: 'safety',
     icon: ShieldCheck,
@@ -120,7 +120,7 @@ const audioTracks: AudioTrack[] = [
     id: 'proper-banding',
     title: 'Proper Bandaging Techniques',
     titleFil: 'Tamang Paraan ng Pagbibenda',
-    filename: 'Tamang Paraan ng Pagbibenda.mp3',
+    filename: 'proper-bandaging-techniques.mp3',
     duration: 0,
     category: 'first-aid',
     icon: BookOpen,
@@ -132,7 +132,7 @@ const audioTracks: AudioTrack[] = [
     id: 'assessment-guide',
     title: 'Assessment Guide',
     titleFil: 'Gabay sa Assessment',
-    filename: 'Gabay sa Assessment.mp3',
+    filename: 'assessment-guide.mp3',
     duration: 0,
     category: 'assessment',
     icon: ClipboardCheck,
@@ -273,7 +273,7 @@ export function AudioReviewerSection() {
 
     // Reset audio source
     if (audioRef.current) {
-      audioRef.current.src = `/audio/${encodeURIComponent(track.filename)}`
+      audioRef.current.src = `/audio/${track.filename}`
       audioRef.current.load()
       audioRef.current.play().then(() => {
         setIsLoading(false)
@@ -366,7 +366,7 @@ export function AudioReviewerSection() {
     audioTracks.forEach(track => {
       const a = new Audio()
       a.preload = 'metadata'
-      a.src = `/audio/${encodeURIComponent(track.filename)}`
+      a.src = `/audio/${track.filename}`
       a.addEventListener('loadedmetadata', () => {
         setTrackDurations(prev => ({ ...prev, [track.id]: a.duration }))
       })
