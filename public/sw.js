@@ -1,20 +1,21 @@
 /// <reference lib="webworker" />
 
 // ============================================================
-// PIO DURAN EMS NCII — Enhanced Service Worker v3
-// Offline-First PWA for low-connectivity environments
+// PIO DURAN EMS NCII — Enhanced Service Worker v4
+// Offline-First PWA — all media pre-cached for full offline use
 // ============================================================
 
-const CACHE_VERSION = 'v3'
+const CACHE_VERSION = 'v4'
 const STATIC_CACHE = `ems-static-${CACHE_VERSION}`
 const DYNAMIC_CACHE = `ems-dynamic-${CACHE_VERSION}`
 const MEDIA_CACHE = `ems-media-${CACHE_VERSION}`
 const API_CACHE = `ems-api-${CACHE_VERSION}`
+const AUDIO_CACHE = `ems-audio-${CACHE_VERSION}`
 
 // Cache limits
 const MAX_DYNAMIC_ENTRIES = 200
 const MAX_API_ENTRIES = 100
-const MAX_MEDIA_ENTRIES = 150
+const MAX_MEDIA_ENTRIES = 200
 const MAX_CACHE_AGE_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
 
 // ==================== Pre-cache Manifest ====================
@@ -43,28 +44,48 @@ const PRECACHE_ASSETS = [
   '/equipment/equipment_p1_img1.png',
   '/equipment/equipment_p1_img2.png',
   '/equipment/equipment_p1_img3.png',
-  '/equipment/equipment_p1_img4.png',
   '/equipment/equipment_p2_img1.png',
   '/equipment/equipment_p2_img2.png',
   '/equipment/equipment_p2_img3.png',
   '/equipment/equipment_p2_img4.png',
+  '/equipment/equipment_p2_img5.png',
   '/equipment/equipment_p3_img1.png',
   '/equipment/equipment_p3_img2.png',
   '/equipment/equipment_p3_img3.png',
   '/equipment/equipment_p3_img4.png',
+  '/equipment/equipment_p3_img5.png',
   '/equipment/equipment_p4_img1.png',
   '/equipment/equipment_p4_img2.png',
 
   // Infographic images
-  '/infographics/aha_2025_cpr_flowchart_1.jpg',
+  '/infographics/1778208113904.png',
   '/infographics/aed_operation_steps_1.jpg',
+  '/infographics/aha_2025_cpr_flowchart_1.jpg',
   '/infographics/airway_management_infographic_2.jpg',
   '/infographics/chain_of_survival_infographic_1.jpg',
+  '/infographics/ems_ncii_creative_poster_1.png',
+  '/infographics/ems_ncii_creative_poster_2.png',
   '/infographics/ems_primary_secondary_survey_infographic_1.jpg',
   '/infographics/immobilization_splinting_infographic_2.jpg',
   '/infographics/patient_assessment_flowchart_1.jpg',
   '/infographics/start_triage_flowchart_1.jpg',
+  '/infographics/tesda_ems_equipment_guide_part1_1.png',
+  '/infographics/tesda_ems_equipment_guide_part2_1.png',
   '/infographics/trauma_assessment_flowchart_2.jpg',
+  '/infographics/triage_system_mci_infographic_1.jpg',
+]
+
+// Audio tracks — cached separately for offline playback
+const AUDIO_ASSETS = [
+  '/audio/assessment-guide.mp3',
+  '/audio/ems-assessment-podcast-simulation.mp3',
+  '/audio/ems-nc2-assessment-qa.mp3',
+  '/audio/patient-assessment-bls-skills.mp3',
+  '/audio/proper-bandaging-techniques.mp3',
+  '/audio/quick-first-aid-guide.mp3',
+  '/audio/road-safety-tips-ep1.mp3',
+  '/audio/road-safety-tips-ep2.mp3',
+  '/audio/vehicular-accident-response.mp3',
 ]
 
 // Routes matched by prefix for cache-first strategy
@@ -72,43 +93,34 @@ const CACHE_FIRST_PREFIXES = [
   '/equipment/',
   '/icons/',
   '/infographics/',
+  '/audio/',
 ]
 
 // File extensions that trigger cache-first strategy
-const CACHE_FIRST_EXTENSIONS = /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|webp|avif|webm|mp3|wav)$/
+const CACHE_FIRST_EXTENSIONS = /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|webp|avif|webm|mp3|wav|ogg)$/
 
 // API routes that should be cached (network-first with cache fallback)
 const CACHEABLE_API_PREFIXES = ['/api/chat']
 
 // ==================== Utility Functions ====================
 
-/**
- * Trim a cache to a maximum number of entries, removing oldest first.
- */
 async function trimCache(cacheName, maxEntries) {
   const cache = await caches.open(cacheName)
   const keys = await cache.keys()
   if (keys.length <= maxEntries) return
-
-  // Delete oldest entries (first in = first out)
   const deleteCount = keys.length - maxEntries
   await Promise.all(keys.slice(0, deleteCount).map((key) => cache.delete(key)))
   console.log(`[SW] Trimmed ${deleteCount} entries from ${cacheName}`)
 }
 
-/**
- * Remove expired entries from a cache based on age.
- */
 async function removeExpiredEntries(cacheName, maxAgeMs) {
   const cache = await caches.open(cacheName)
   const keys = await cache.keys()
   const now = Date.now()
   let removed = 0
-
   for (const request of keys) {
     const response = await cache.match(request)
     if (!response) continue
-
     const dateHeader = response.headers.get('sw-cache-time')
     if (dateHeader) {
       const cacheTime = parseInt(dateHeader, 10)
@@ -118,48 +130,31 @@ async function removeExpiredEntries(cacheName, maxAgeMs) {
       }
     }
   }
-
-  if (removed > 0) {
-    console.log(`[SW] Removed ${removed} expired entries from ${cacheName}`)
-  }
+  if (removed > 0) console.log(`[SW] Removed ${removed} expired entries from ${cacheName}`)
 }
 
-/**
- * Store a response in cache with a timestamp header for expiration tracking.
- */
 async function cacheWithTimestamp(cacheName, request, response) {
   const cache = await caches.open(cacheName)
-  // Clone and add custom header
   const headers = new Headers(response.headers)
   headers.set('sw-cache-time', Date.now().toString())
-
   const body = await response.arrayBuffer()
   const timestampedResponse = new Response(body, {
     status: response.status,
     statusText: response.statusText,
     headers,
   })
-
   await cache.put(request, timestampedResponse)
-}
-
-/**
- * Check if a URL belongs to the same origin.
- */
-function isSameOrigin(url) {
-  return url.origin === self.location.origin
 }
 
 // ==================== Install Event ====================
 self.addEventListener('install', (event) => {
-  console.log('[SW] Installing service worker v3...')
+  console.log('[SW] Installing service worker v4...')
 
   event.waitUntil(
     (async () => {
       const cache = await caches.open(STATIC_CACHE)
-      console.log('[SW] Pre-caching static assets...')
+      console.log(`[SW] Pre-caching ${PRECACHE_ASSETS.length} static assets...`)
 
-      // Cache assets individually to prevent one failure from blocking the rest
       const results = await Promise.allSettled(
         PRECACHE_ASSETS.map(async (url) => {
           try {
@@ -173,8 +168,26 @@ self.addEventListener('install', (event) => {
       )
 
       const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.ok).length
-      const failed = results.length - succeeded
-      console.log(`[SW] Pre-cached ${succeeded}/${results.length} assets (${failed} failed)`)
+      console.log(`[SW] Pre-cached ${succeeded}/${results.length} static assets`)
+
+      // Also pre-cache all audio files into AUDIO_CACHE
+      const audioCache = await caches.open(AUDIO_CACHE)
+      console.log(`[SW] Pre-caching ${AUDIO_ASSETS.length} audio tracks...`)
+
+      const audioResults = await Promise.allSettled(
+        AUDIO_ASSETS.map(async (url) => {
+          try {
+            await audioCache.add(url)
+            return { url, ok: true }
+          } catch (err) {
+            console.warn(`[SW] Failed to cache audio: ${url}`, err.message)
+            return { url, ok: false }
+          }
+        })
+      )
+
+      const audioSucceeded = audioResults.filter((r) => r.status === 'fulfilled' && r.value.ok).length
+      console.log(`[SW] Pre-cached ${audioSucceeded}/${AUDIO_ASSETS.length} audio tracks`)
 
       // Activate immediately
       self.skipWaiting()
@@ -184,13 +197,12 @@ self.addEventListener('install', (event) => {
 
 // ==================== Activate Event ====================
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating service worker v3...')
+  console.log('[SW] Activating service worker v4...')
 
   event.waitUntil(
     (async () => {
-      // Clean up old caches from previous versions
       const cacheNames = await caches.keys()
-      const currentCaches = [STATIC_CACHE, DYNAMIC_CACHE, MEDIA_CACHE, API_CACHE]
+      const currentCaches = [STATIC_CACHE, DYNAMIC_CACHE, MEDIA_CACHE, API_CACHE, AUDIO_CACHE]
 
       await Promise.all(
         cacheNames
@@ -201,15 +213,13 @@ self.addEventListener('activate', (event) => {
           })
       )
 
-      // Also clean expired entries in current caches
       await Promise.all([
         removeExpiredEntries(DYNAMIC_CACHE, MAX_CACHE_AGE_MS),
         removeExpiredEntries(API_CACHE, MAX_CACHE_AGE_MS),
       ])
 
-      // Take control of all clients immediately
       await self.clients.claim()
-      console.log('[SW] Service worker v3 activated and claiming clients')
+      console.log('[SW] Service worker v4 activated')
     })()
   )
 })
@@ -219,17 +229,11 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
 
-  // Skip non-GET requests
   if (request.method !== 'GET') return
-
-  // Skip non-http requests (chrome-extension, etc.)
   if (!url.protocol.startsWith('http')) return
-
-  // Skip Next.js hot reload and dev-related requests
   if (url.pathname.startsWith('/_next/') && url.pathname.includes('hmr')) return
   if (url.pathname.startsWith('/__next')) return
 
-  // Route the request to the appropriate strategy
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(handleApiRequest(request, url))
   } else if (request.mode === 'navigate') {
@@ -241,26 +245,19 @@ self.addEventListener('fetch', (event) => {
   }
 })
 
-// ==================== Fetch Strategy: Navigation (Network First) ====================
+// ==================== Navigation (Network First) ====================
 async function handleNavigationRequest(request) {
   try {
     const response = await fetch(request)
     if (response.ok) {
-      // Cache successful page response
-      const cache = await caches.open(DYNAMIC_CACHE)
       await cacheWithTimestamp(DYNAMIC_CACHE, request, response.clone())
     }
     return response
   } catch (error) {
-    // Network failed — try cache
     const cached = await caches.match(request)
     if (cached) return cached
-
-    // No cache — show offline page
     const offlinePage = await caches.match('/offline.html')
     if (offlinePage) return offlinePage
-
-    // Ultimate fallback
     return new Response(
       '<html><body style="font-family:sans-serif;text-align:center;padding:2rem;"><h1>You are offline</h1><p>Please check your internet connection and try again.</p></body></html>',
       { headers: { 'Content-Type': 'text/html' } }
@@ -268,28 +265,25 @@ async function handleNavigationRequest(request) {
   }
 }
 
-// ==================== Fetch Strategy: Static Assets (Cache First + Background Revalidate) ====================
+// ==================== Cache First (for images, audio, static assets) ====================
 async function handleCacheFirstRequest(request, url) {
-  const cacheName = isMediaAsset(url) ? MEDIA_CACHE : STATIC_CACHE
+  // Audio files use dedicated AUDIO_CACHE
+  const cacheName = isAudioAsset(url) ? AUDIO_CACHE : isMediaAsset(url) ? MEDIA_CACHE : STATIC_CACHE
 
   const cached = await caches.match(request)
   if (cached) {
-    // Return cached immediately, then update in background (stale-while-revalidate)
     revalidateInBackground(request, cacheName)
     return cached
   }
 
-  // Not in cache — fetch from network
   try {
     const response = await fetch(request)
     if (response.ok) {
       await cacheWithTimestamp(cacheName, request, response.clone())
-      // Trim cache if it's too large
-      await trimCache(cacheName, cacheName === MEDIA_CACHE ? MAX_MEDIA_ENTRIES : MAX_DYNAMIC_ENTRIES)
+      await trimCache(cacheName, cacheName === AUDIO_CACHE ? 50 : cacheName === MEDIA_CACHE ? MAX_MEDIA_ENTRIES : MAX_DYNAMIC_ENTRIES)
     }
     return response
   } catch (error) {
-    // Network failed for image — return transparent SVG placeholder
     if (isImageAsset(url)) {
       return new Response(
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">' +
@@ -300,12 +294,11 @@ async function handleCacheFirstRequest(request, url) {
       )
     }
 
-    // For audio files, return empty audio response
     if (isAudioAsset(url)) {
       return new Response('', {
         status: 503,
         statusText: 'Audio unavailable offline',
-        headers: { 'Content-Type': 'audio/wav' },
+        headers: { 'Content-Type': 'audio/mpeg' },
       })
     }
 
@@ -313,11 +306,9 @@ async function handleCacheFirstRequest(request, url) {
   }
 }
 
-// ==================== Fetch Strategy: API (Network First with Cache Fallback) ====================
+// ==================== API (Network First) ====================
 async function handleApiRequest(request, url) {
-  // Only cache specific API routes
   const isCacheable = CACHEABLE_API_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))
-
   try {
     const response = await fetch(request)
     if (response.ok && isCacheable) {
@@ -326,28 +317,18 @@ async function handleApiRequest(request, url) {
     }
     return response
   } catch (error) {
-    // Network failed — try cache for cacheable API routes
     if (isCacheable) {
       const cached = await caches.match(request)
       if (cached) return cached
     }
-
-    // Return offline JSON response
     return new Response(
-      JSON.stringify({
-        success: false,
-        error: 'You are offline. This feature requires an internet connection.',
-        offline: true,
-      }),
-      {
-        status: 503,
-        headers: { 'Content-Type': 'application/json' },
-      }
+      JSON.stringify({ success: false, error: 'You are offline. This feature requires an internet connection.', offline: true }),
+      { status: 503, headers: { 'Content-Type': 'application/json' } }
     )
   }
 }
 
-// ==================== Fetch Strategy: Default (Network First) ====================
+// ==================== Network First (default) ====================
 async function handleNetworkFirstRequest(request) {
   try {
     const response = await fetch(request)
@@ -359,7 +340,6 @@ async function handleNetworkFirstRequest(request) {
   } catch (error) {
     const cached = await caches.match(request)
     if (cached) return cached
-
     return new Response('', { status: 408, statusText: 'Offline' })
   }
 }
@@ -372,7 +352,7 @@ async function revalidateInBackground(request, cacheName) {
       await cacheWithTimestamp(cacheName, request, response)
     }
   } catch {
-    // Silently fail — the cached version is still valid
+    // Cached version is still valid
   }
 }
 
@@ -385,7 +365,7 @@ function isCacheFirstAsset(url) {
 function isMediaAsset(url) {
   return url.pathname.startsWith('/infographics/') ||
     url.pathname.startsWith('/equipment/') ||
-    /\.(jpg|jpeg|png|gif|webp|avif|webm|mp3|wav)$/i.test(url.pathname)
+    /\.(jpg|jpeg|png|gif|webp|avif|webm)$/i.test(url.pathname)
 }
 
 function isImageAsset(url) {
@@ -393,20 +373,15 @@ function isImageAsset(url) {
 }
 
 function isAudioAsset(url) {
-  return /\.(mp3|wav|ogg|webm)$/i.test(url.pathname)
+  return url.pathname.startsWith('/audio/') || /\.(mp3|wav|ogg|webm)$/i.test(url.pathname)
 }
 
 // ==================== Background Sync ====================
 self.addEventListener('sync', (event) => {
-  console.log('[SW] Background sync triggered:', event.tag)
-
-  if (event.tag === 'sync-progress') {
-    event.waitUntil(syncOfflineData('progress'))
-  } else if (event.tag === 'sync-exam-history') {
-    event.waitUntil(syncOfflineData('exam-history'))
-  } else if (event.tag === 'sync-statistics') {
-    event.waitUntil(syncOfflineData('statistics'))
-  } else if (event.tag === 'sync-all') {
+  if (event.tag === 'sync-progress') event.waitUntil(syncOfflineData('progress'))
+  else if (event.tag === 'sync-exam-history') event.waitUntil(syncOfflineData('exam-history'))
+  else if (event.tag === 'sync-statistics') event.waitUntil(syncOfflineData('statistics'))
+  else if (event.tag === 'sync-all') {
     event.waitUntil(Promise.all([
       syncOfflineData('progress'),
       syncOfflineData('exam-history'),
@@ -415,22 +390,12 @@ self.addEventListener('sync', (event) => {
   }
 })
 
-/**
- * Sync offline data by notifying all clients to push their pending changes.
- * Since our app uses localStorage/Zustand persistence, the data is already local.
- * This is primarily for future server-side sync integration.
- */
 async function syncOfflineData(dataType) {
   try {
     const clients = await self.clients.matchAll({ type: 'window' })
     clients.forEach((client) => {
-      client.postMessage({
-        type: 'SYNC_COMPLETE',
-        dataType,
-        timestamp: Date.now(),
-      })
+      client.postMessage({ type: 'SYNC_COMPLETE', dataType, timestamp: Date.now() })
     })
-    console.log(`[SW] Synced offline data: ${dataType}`)
   } catch (error) {
     console.warn(`[SW] Sync failed for ${dataType}:`, error)
   }
@@ -438,71 +403,50 @@ async function syncOfflineData(dataType) {
 
 // ==================== Periodic Background Sync ====================
 self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'update-content') {
-    event.waitUntil(updateCacheContent())
-  }
+  if (event.tag === 'update-content') event.waitUntil(updateCacheContent())
 })
 
-/**
- * Update cached content in the background when connectivity allows.
- */
 async function updateCacheContent() {
-  console.log('[SW] Periodic content update check...')
-
   try {
-    // Re-validate key static assets
     const cache = await caches.open(STATIC_CACHE)
-    const keyAssets = ['/manifest.json', '/pio-duran-ems-logo.png']
-
     await Promise.allSettled(
-      keyAssets.map(async (url) => {
+      ['/manifest.json', '/pio-duran-ems-logo.png'].map(async (url) => {
         try {
           const response = await fetch(url)
-          if (response.ok) {
-            await cacheWithTimestamp(STATIC_CACHE, url, response)
-          }
-        } catch {
-          // Silently skip — we still have the cached version
-        }
+          if (response.ok) await cacheWithTimestamp(STATIC_CACHE, url, response)
+        } catch { /* skip */ }
       })
     )
-
-    // Notify clients that content has been updated
     const clients = await self.clients.matchAll({ type: 'window' })
-    clients.forEach((client) => {
-      client.postMessage({
-        type: 'CONTENT_UPDATED',
-        timestamp: Date.now(),
-      })
-    })
-
-    console.log('[SW] Periodic content update complete')
+    clients.forEach((client) => client.postMessage({ type: 'CONTENT_UPDATED', timestamp: Date.now() }))
   } catch (error) {
-    console.warn('[SW] Periodic content update failed:', error)
+    console.warn('[SW] Periodic update failed:', error)
   }
 }
 
 // ==================== Message Handlers ====================
 self.addEventListener('message', (event) => {
   const data = event.data
-
   if (!data || !data.type) return
 
   switch (data.type) {
     case 'SKIP_WAITING':
-      console.log('[SW] Skip waiting requested')
       self.skipWaiting()
       break
 
     case 'CACHE_URLS':
-      if (data.urls && Array.isArray(data.urls)) {
-        cacheUrlsOnDemand(data.urls)
-      }
+      if (data.urls && Array.isArray(data.urls)) cacheUrlsOnDemand(data.urls)
       break
 
     case 'GET_CACHE_SIZE':
       getCacheSize().then((size) => {
         event.ports[0]?.postMessage({ type: 'CACHE_SIZE', ...size })
+      })
+      break
+
+    case 'GET_OFFLINE_STATUS':
+      getOfflineStatus().then((status) => {
+        event.ports[0]?.postMessage({ type: 'OFFLINE_STATUS', ...status })
       })
       break
 
@@ -513,9 +457,13 @@ self.addEventListener('message', (event) => {
       break
 
     case 'PREFETCH_MEDIA':
-      if (data.urls && Array.isArray(data.urls)) {
-        prefetchMedia(data.urls)
-      }
+      if (data.urls && Array.isArray(data.urls)) prefetchMedia(data.urls)
+      break
+
+    case 'DOWNLOAD_ALL_AUDIO':
+      downloadAllAudio().then((result) => {
+        event.ports[0]?.postMessage({ type: 'AUDIO_DOWNLOAD_COMPLETE', ...result })
+      })
       break
 
     case 'REQUEST_SYNC':
@@ -530,31 +478,22 @@ self.addEventListener('message', (event) => {
 // ==================== On-Demand Caching ====================
 async function cacheUrlsOnDemand(urls) {
   const cache = await caches.open(DYNAMIC_CACHE)
-  console.log(`[SW] On-demand caching ${urls.length} URLs`)
-
   await Promise.allSettled(
     urls.map(async (url) => {
       try {
         const response = await fetch(url)
-        if (response.ok) {
-          await cacheWithTimestamp(DYNAMIC_CACHE, url, response)
-        }
-      } catch {
-        // Skip failed requests
-      }
+        if (response.ok) await cacheWithTimestamp(DYNAMIC_CACHE, url, response)
+      } catch { /* skip */ }
     })
   )
-
   await trimCache(DYNAMIC_CACHE, MAX_DYNAMIC_ENTRIES)
 }
 
 // ==================== Media Prefetching ====================
 async function prefetchMedia(urls) {
   const cache = await caches.open(MEDIA_CACHE)
-  console.log(`[SW] Prefetching ${urls.length} media files`)
-
   let succeeded = 0
-  const results = await Promise.allSettled(
+  await Promise.allSettled(
     urls.map(async (url) => {
       try {
         const response = await fetch(url)
@@ -562,30 +501,105 @@ async function prefetchMedia(urls) {
           await cacheWithTimestamp(MEDIA_CACHE, url, response)
           succeeded++
         }
+      } catch { /* skip */ }
+    })
+  )
+  await trimCache(MEDIA_CACHE, MAX_MEDIA_ENTRIES)
+
+  const clients = await self.clients.matchAll({ type: 'window' })
+  clients.forEach((client) => {
+    client.postMessage({ type: 'PREFETCH_COMPLETE', total: urls.length, succeeded, timestamp: Date.now() })
+  })
+}
+
+// ==================== Download All Audio ====================
+async function downloadAllAudio() {
+  const cache = await caches.open(AUDIO_CACHE)
+  let succeeded = 0
+  let failed = 0
+  let totalBytes = 0
+
+  const results = await Promise.allSettled(
+    AUDIO_ASSETS.map(async (url) => {
+      try {
+        const response = await fetch(url)
+        if (response.ok) {
+          const contentLength = parseInt(response.headers.get('content-length') || '0', 10)
+          totalBytes += contentLength
+          await cacheWithTimestamp(AUDIO_CACHE, url, response)
+          succeeded++
+
+          // Notify progress
+          const clients = await self.clients.matchAll({ type: 'window' })
+          clients.forEach((client) => {
+            client.postMessage({
+              type: 'AUDIO_DOWNLOAD_PROGRESS',
+              current: succeeded + failed,
+              total: AUDIO_ASSETS.length,
+              url,
+            })
+          })
+        } else {
+          failed++
+        }
       } catch {
-        // Skip failed
+        failed++
       }
     })
   )
 
-  await trimCache(MEDIA_CACHE, MAX_MEDIA_ENTRIES)
-  console.log(`[SW] Prefetched ${succeeded}/${urls.length} media files`)
+  // Also check static cache for audio already cached there
+  const staticCache = await caches.open(STATIC_CACHE)
+  for (const url of AUDIO_ASSETS) {
+    const existing = await staticCache.match(url)
+    if (existing) {
+      await cache.put(url, existing)
+    }
+  }
 
-  // Notify clients about prefetch progress
-  const clients = await self.clients.matchAll({ type: 'window' })
-  clients.forEach((client) => {
-    client.postMessage({
-      type: 'PREFETCH_COMPLETE',
-      total: urls.length,
-      succeeded,
-      timestamp: Date.now(),
-    })
-  })
+  return {
+    total: AUDIO_ASSETS.length,
+    succeeded,
+    failed,
+    totalBytes,
+  }
+}
+
+// ==================== Offline Status Check ====================
+async function getOfflineStatus() {
+  const audioCache = await caches.open(AUDIO_CACHE)
+  const mediaCache = await caches.open(MEDIA_CACHE)
+  const staticCache = await caches.open(STATIC_CACHE)
+
+  const audioKeys = await audioCache.keys()
+  const mediaKeys = await mediaCache.keys()
+  const staticKeys = await staticCache.keys()
+
+  const audioCached = AUDIO_ASSETS.filter(url => {
+    return audioKeys.some(k => k.url.endsWith(url))
+  }).length
+
+  let storageEstimate = null
+  if ('storage' in navigator && 'estimate' in navigator.storage) {
+    try {
+      const estimate = await navigator.storage.estimate()
+      storageEstimate = { usage: estimate.usage || 0, quota: estimate.quota || 0 }
+    } catch { /* not available */ }
+  }
+
+  return {
+    audioCached,
+    audioTotal: AUDIO_ASSETS.length,
+    imagesCached: mediaKeys.length + staticKeys.filter(k => /\.(png|jpg|jpeg|gif|svg|webp)$/i.test(k.url)).length,
+    totalEntries: audioKeys.length + mediaKeys.length + staticKeys.length,
+    storageEstimate,
+    isPersistent: navigator.storage?.persisted ? await navigator.storage.persisted() : false,
+  }
 }
 
 // ==================== Cache Size Reporting ====================
 async function getCacheSize() {
-  const cacheNames = [STATIC_CACHE, DYNAMIC_CACHE, MEDIA_CACHE, API_CACHE]
+  const cacheNames = [STATIC_CACHE, DYNAMIC_CACHE, MEDIA_CACHE, API_CACHE, AUDIO_CACHE]
   let totalEntries = 0
   const breakdown = {}
 
@@ -596,18 +610,12 @@ async function getCacheSize() {
     totalEntries += keys.length
   }
 
-  // Estimate storage usage if available
   let storageEstimate = null
   if ('storage' in navigator && 'estimate' in navigator.storage) {
     try {
       const estimate = await navigator.storage.estimate()
-      storageEstimate = {
-        usage: estimate.usage || 0,
-        quota: estimate.quota || 0,
-      }
-    } catch {
-      // Not available
-    }
+      storageEstimate = { usage: estimate.usage || 0, quota: estimate.quota || 0 }
+    } catch { /* not available */ }
   }
 
   return { totalEntries, breakdown, storageEstimate }
@@ -625,42 +633,31 @@ async function requestBackgroundSync(tag) {
   try {
     const registration = await self.registration
     await registration.sync.register(tag)
-    console.log(`[SW] Background sync registered: ${tag}`)
   } catch (error) {
-    console.warn('[SW] Background sync not supported or failed:', error)
-    // Fallback: try to sync immediately
     await syncOfflineData(tag.replace('sync-', ''))
   }
 }
 
-// ==================== Push Notification (Future) ====================
+// ==================== Push Notification ====================
 self.addEventListener('push', (event) => {
   if (!event.data) return
-
   const data = event.data.json()
-  const title = data.title || 'EMS NCII Update'
-  const options = {
+  event.waitUntil(self.registration.showNotification(data.title || 'EMS NCII Update', {
     body: data.body || 'New content is available.',
     icon: '/icons/icon-192x192.png',
     badge: '/icons/icon-72x72.png',
     vibrate: [100, 50, 100],
     data: { url: data.url || '/' },
-  }
-
-  event.waitUntil(self.registration.showNotification(title, options))
+  }))
 })
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-
   const url = event.notification.data?.url || '/'
   event.waitUntil(
     self.clients.matchAll({ type: 'window' }).then((clients) => {
-      // Focus existing window or open new one
       for (const client of clients) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
-          return client.focus()
-        }
+        if (client.url.includes(self.location.origin) && 'focus' in client) return client.focus()
       }
       return self.clients.openWindow(url)
     })

@@ -39,6 +39,7 @@ import { StudyStatsSection } from '@/components/ems/study-stats-section'
 import { FocusTimerSection } from '@/components/ems/focus-timer-section'
 import { ProgressWidget } from '@/components/ems/progress-widget'
 import { AchievementHistory } from '@/components/ems/achievement-history'
+import { OfflineManagerSection } from '@/components/ems/offline-manager-section'
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts'
 import { ChevronDown } from 'lucide-react'
 
@@ -1181,6 +1182,18 @@ export function SettingsSection() {
 
       {/* Offline Storage Info */}
       <CacheInfoCard />
+
+      {/* Offline Download Manager */}
+      <Card className="card-modern">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <HardDrive className="w-4 h-4" /> {t('offline.manager') || 'Offline Manager'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <OfflineManagerSection />
+        </CardContent>
+      </Card>
 
       {/* Connection Status */}
       <ConnectionStatusBadge />

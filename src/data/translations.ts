@@ -345,6 +345,14 @@ export const translations: Record<TranslationKey, { en: string; fil: string }> =
 
   // ─── Offline / PWA ────────────────────────────────────────────
   'offline.message': { en: 'You are offline. Continue learning with cached materials.', fil: 'Ikaw ay offline. Magpatuloy sa pag-aaral gamit ang cached na nilalaman.' },
+  'offline.manager': { en: 'Offline Manager', fil: 'Offline Manager' },
+  'offline.downloadAll': { en: 'Download All Audio (~52 MB)', fil: 'I-download Lahat ng Audio (~52 MB)' },
+  'offline.downloading': { en: 'Downloading...', fil: 'Nagda-download...' },
+  'offline.allDownloaded': { en: 'All Audio Downloaded', fil: 'Naka-download Lahat ng Audio' },
+  'offline.connectToDownload': { en: 'Connect to the internet to download', fil: 'Kumonekta sa internet para i-download' },
+  'offline.persistentStorage': { en: 'Request Persistent Storage', fil: 'Humingi ng Persistent Storage' },
+  'offline.clearCache': { en: 'Clear Cache', fil: 'I-clear ang Cache' },
+  'offline.refresh': { en: 'Refresh', fil: 'I-refresh' },
   'pwa.install': { en: '📥 Install EMS NC II App', fil: '📥 I-install ang EMS NC II App' },
   'pwa.installing': { en: 'Installing...', fil: 'Nagi-install...' },
   'pwa.installed': { en: 'App installed!', fil: 'Naka-install na ang app!' },

@@ -18,27 +18,25 @@ interface CacheSizeInfo {
   storageEstimate: StorageEstimate | null
 }
 
+interface OfflineStatus {
+  audioCached: number
+  audioTotal: number
+  imagesCached: number
+  totalEntries: number
+  storageEstimate: StorageEstimate | null
+  isPersistent: boolean
+}
+
 interface PWAState {
   isInstallable: boolean
   isInstalled: boolean
   updateAvailable: boolean
   lastSyncTime: number | null
   cacheSize: CacheSizeInfo | null
+  offlineStatus: OfflineStatus | null
 }
 
 // ==================== Hook ====================
-/**
- * Enhanced PWA hook for offline-first EMS NCII reviewer.
- *
- * Features:
- * - Service worker registration with auto-update checks
- * - Update available detection with UI notification support
- * - Install prompt handling
- * - Online/offline status tracking
- * - Cache size reporting
- * - Background sync triggering
- * - Last sync timestamp
- */
 export function usePWA() {
   const [state, setState] = useState<PWAState>({
     isInstallable: false,
@@ -46,13 +44,16 @@ export function usePWA() {
     updateAvailable: false,
     lastSyncTime: null,
     cacheSize: null,
+    offlineStatus: null,
   })
+
+  const [downloadProgress, setDownloadProgress] = useState<{ current: number; total: number; url: string } | null>(null)
+  const [isDownloading, setIsDownloading] = useState(false)
 
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null)
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null)
   const waitingWorkerRef = useRef<ServiceWorker | null>(null)
 
-  // Online status via useSyncExternalStore (React 18 compliant, no setState in effect)
   const isOnline = useSyncExternalStore(
     (callback) => {
       window.addEventListener('online', callback)
@@ -63,7 +64,7 @@ export function usePWA() {
       }
     },
     () => (typeof window !== 'undefined' ? navigator.onLine : true),
-    () => true // server snapshot
+    () => true
   )
 
   // ==================== Service Worker Registration ====================
@@ -73,39 +74,29 @@ export function usePWA() {
 
     const registerSW = async () => {
       try {
-        const registration = await navigator.serviceWorker.register('/sw.js', {
-          scope: '/',
-        })
-
+        const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
         registrationRef.current = registration
 
-        // Check for updates periodically (every 30 minutes)
         const updateInterval = setInterval(() => {
           registration.update().catch(() => {})
         }, 30 * 60 * 1000)
 
-        // Listen for new service worker
         registration.addEventListener('updatefound', () => {
           const newWorker = registration.installing
           if (!newWorker) return
-
           newWorker.addEventListener('statechange', () => {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              // New version is available!
-              console.log('[PWA] New version available')
               waitingWorkerRef.current = newWorker
               setState((prev) => ({ ...prev, updateAvailable: true }))
             }
           })
         })
 
-        // Check if there's already a waiting worker
         if (registration.waiting) {
           waitingWorkerRef.current = registration.waiting
           setState((prev) => ({ ...prev, updateAvailable: true }))
         }
 
-        // Listen for controller change (new SW took over)
         let refreshing = false
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           if (!refreshing) {
@@ -114,11 +105,8 @@ export function usePWA() {
           }
         })
 
-        // Load last sync time from localStorage
         const lastSync = localStorage.getItem('ems-last-sync')
-        if (lastSync) {
-          setState((prev) => ({ ...prev, lastSyncTime: parseInt(lastSync, 10) }))
-        }
+        if (lastSync) setState((prev) => ({ ...prev, lastSyncTime: parseInt(lastSync, 10) }))
 
         console.log('[PWA] Service Worker registered')
       } catch (error) {
@@ -142,39 +130,39 @@ export function usePWA() {
           const syncTime = data.timestamp || Date.now()
           localStorage.setItem('ems-last-sync', syncTime.toString())
           setState((prev) => ({ ...prev, lastSyncTime: syncTime }))
-          console.log(`[PWA] Sync complete: ${data.dataType}`)
           break
 
         case 'CONTENT_UPDATED':
-          console.log('[PWA] Content updated in background')
           break
 
         case 'PREFETCH_COMPLETE':
-          console.log(`[PWA] Prefetch: ${data.succeeded}/${data.total} files cached`)
+          break
+
+        case 'AUDIO_DOWNLOAD_PROGRESS':
+          setDownloadProgress({ current: data.current, total: data.total, url: data.url })
+          break
+
+        case 'AUDIO_DOWNLOAD_COMPLETE':
+          setIsDownloading(false)
+          setDownloadProgress(null)
           break
       }
     }
 
     navigator.serviceWorker?.addEventListener('message', handleMessage)
-    return () => {
-      navigator.serviceWorker?.removeEventListener('message', handleMessage)
-    }
+    return () => navigator.serviceWorker?.removeEventListener('message', handleMessage)
   }, [])
 
-  // ==================== Track online/offline for sync triggers ====================
+  // ==================== Online handler ====================
   useEffect(() => {
     if (typeof window === 'undefined') return
 
     const handleOnline = () => {
-      // Came back online — request background sync
       if ('serviceWorker' in navigator && 'SyncManager' in window) {
         navigator.serviceWorker.ready.then((registration) => {
-          registration.sync.register('sync-all').catch(() => {
-            // Background sync not supported, data is already local
-          })
+          registration.sync.register('sync-all').catch(() => {})
         })
       }
-      // Update last sync time
       const now = Date.now()
       localStorage.setItem('ems-last-sync', now.toString())
       setState((prev) => ({ ...prev, lastSyncTime: now }))
@@ -185,23 +173,11 @@ export function usePWA() {
   }, [])
 
   // ==================== Update Management ====================
-
-  /**
-   * Apply the pending service worker update.
-   * Sends SKIP_WAITING to the waiting worker, which triggers a controllerchange
-   * event that reloads the page.
-   */
   const applyUpdate = useCallback(() => {
     const waitingWorker = waitingWorkerRef.current
-    if (waitingWorker) {
-      console.log('[PWA] Applying update — sending SKIP_WAITING')
-      waitingWorker.postMessage({ type: 'SKIP_WAITING' })
-    }
+    if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' })
   }, [])
 
-  /**
-   * Dismiss the update notification without applying.
-   */
   const dismissUpdate = useCallback(() => {
     setState((prev) => ({ ...prev, updateAvailable: false }))
   }, [])
@@ -210,15 +186,10 @@ export function usePWA() {
   const handleInstall = useCallback(async () => {
     const prompt = deferredPromptRef.current
     if (!prompt) return
-
     try {
       await prompt.prompt()
       const { outcome } = await prompt.userChoice
-
-      if (outcome === 'accepted') {
-        console.log('[PWA] User accepted the install prompt')
-      }
-
+      if (outcome === 'accepted') console.log('[PWA] User accepted install')
       deferredPromptRef.current = null
       setState((prev) => ({ ...prev, isInstallable: false }))
     } catch (error) {
@@ -226,14 +197,12 @@ export function usePWA() {
     }
   }, [])
 
-  // ==================== Check if already installed ====================
   const [isInstalledInitial] = useState(() => {
     if (typeof window === 'undefined') return false
     return window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true
   })
 
-  // ==================== Handle install prompt event ====================
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -258,16 +227,11 @@ export function usePWA() {
   }, [])
 
   // ==================== Cache Size Reporting ====================
-
-  /**
-   * Request cache size info from the service worker.
-   */
   const refreshCacheSize = useCallback(async () => {
     if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
 
     return new Promise<CacheSizeInfo>((resolve) => {
       const messageChannel = new MessageChannel()
-
       messageChannel.port1.onmessage = (event) => {
         if (event.data?.type === 'CACHE_SIZE') {
           const info: CacheSizeInfo = {
@@ -279,88 +243,130 @@ export function usePWA() {
           resolve(info)
         }
       }
-
-      navigator.serviceWorker.controller.postMessage(
-        { type: 'GET_CACHE_SIZE' },
-        [messageChannel.port2]
-      )
-
-      // Timeout after 3 seconds
+      navigator.serviceWorker.controller.postMessage({ type: 'GET_CACHE_SIZE' }, [messageChannel.port2])
       setTimeout(() => resolve(null as unknown as CacheSizeInfo), 3000)
     })
   }, [])
 
-  /**
-   * Clear all caches (for settings/reset).
-   */
+  // ==================== Offline Status ====================
+  const refreshOfflineStatus = useCallback(() => {
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
+
+    const messageChannel = new MessageChannel()
+    messageChannel.port1.onmessage = (event) => {
+      if (event.data?.type === 'OFFLINE_STATUS') {
+        const info: OfflineStatus = {
+          audioCached: event.data.audioCached || 0,
+          audioTotal: event.data.audioTotal || 0,
+          imagesCached: event.data.imagesCached || 0,
+          totalEntries: event.data.totalEntries || 0,
+          storageEstimate: event.data.storageEstimate || null,
+          isPersistent: event.data.isPersistent || false,
+        }
+        setState((prev) => ({ ...prev, offlineStatus: info }))
+      }
+    }
+    navigator.serviceWorker.controller.postMessage({ type: 'GET_OFFLINE_STATUS' }, [messageChannel.port2])
+    setTimeout(() => {}, 3000)
+  }, [])
+
+  // ==================== Download All Audio for Offline ====================
+  const downloadAllAudio = useCallback(async () => {
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
+
+    setIsDownloading(true)
+    setDownloadProgress({ current: 0, total: 9, url: '' })
+
+    return new Promise<void>((resolve) => {
+      const messageChannel = new MessageChannel()
+      messageChannel.port1.onmessage = (event) => {
+        if (event.data?.type === 'AUDIO_DOWNLOAD_COMPLETE') {
+          resolve()
+        }
+      }
+      navigator.serviceWorker.controller.postMessage({ type: 'DOWNLOAD_ALL_AUDIO' }, [messageChannel.port2])
+      setTimeout(() => {
+        setIsDownloading(false)
+        setDownloadProgress(null)
+        resolve()
+      }, 120000) // 2 min timeout
+    })
+  }, [])
+
+  // ==================== Request Persistent Storage ====================
+  const requestPersistentStorage = useCallback(async (): Promise<boolean> => {
+    if (!('storage' in navigator) || !navigator.storage.persist) return false
+    try {
+      const granted = await navigator.storage.persist()
+      if (granted) refreshOfflineStatus()
+      return granted
+    } catch {
+      return false
+    }
+  }, [refreshOfflineStatus])
+
+  // ==================== Clear All Caches ====================
   const clearAllCaches = useCallback(async () => {
     if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
 
     return new Promise<void>((resolve) => {
       const messageChannel = new MessageChannel()
-
       messageChannel.port1.onmessage = () => {
-        setState((prev) => ({ ...prev, cacheSize: null }))
+        setState((prev) => ({ ...prev, cacheSize: null, offlineStatus: null }))
         resolve()
       }
-
-      navigator.serviceWorker.controller.postMessage(
-        { type: 'CLEAR_ALL_CACHES' },
-        [messageChannel.port2]
-      )
-
+      navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_ALL_CACHES' }, [messageChannel.port2])
       setTimeout(() => resolve(), 3000)
     })
   }, [])
 
-  /**
-   * Prefetch specific media URLs for offline use.
-   */
+  // ==================== Prefetch Media ====================
   const prefetchMedia = useCallback((urls: string[]) => {
     if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
-    navigator.serviceWorker.controller.postMessage({
-      type: 'PREFETCH_MEDIA',
-      urls,
-    })
+    navigator.serviceWorker.controller.postMessage({ type: 'PREFETCH_MEDIA', urls })
   }, [])
 
-  /**
-   * Cache specific URLs on demand.
-   */
+  // ==================== Cache URLs ====================
   const cacheUrls = useCallback((urls: string[]) => {
     if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
-    navigator.serviceWorker.controller.postMessage({
-      type: 'CACHE_URLS',
-      urls,
-    })
+    navigator.serviceWorker.controller.postMessage({ type: 'CACHE_URLS', urls })
   }, [])
 
-  /**
-   * Request a background sync.
-   */
+  // ==================== Request Sync ====================
   const requestSync = useCallback((tag: string = 'sync-all') => {
     if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
-    navigator.serviceWorker.controller.postMessage({
-      type: 'REQUEST_SYNC',
-      tag,
-    })
+    navigator.serviceWorker.controller.postMessage({ type: 'REQUEST_SYNC', tag })
+  }, [])
+
+  // Format bytes to human-readable
+  const formatBytes = useCallback((bytes: number): string => {
+    if (bytes === 0) return '0 B'
+    const k = 1024
+    const sizes = ['B', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
   }, [])
 
   return {
-    // Status
     ...state,
     isInstalled: state.isInstalled || isInstalledInitial,
     isOnline,
+    downloadProgress,
+    isDownloading,
 
     // Actions
     installPrompt: state.isInstallable ? handleInstall : null,
     applyUpdate,
     dismissUpdate,
     refreshCacheSize,
+    refreshOfflineStatus,
     clearAllCaches,
     prefetchMedia,
     cacheUrls,
     requestSync,
+    downloadAllAudio,
+    requestPersistentStorage,
+    formatBytes,
   }
 }
 

@@ -1252,3 +1252,45 @@ Stage Summary:
 - **Accessibility preserved** with `role="button"`, `tabIndex={0}`, and `onKeyDown` handler
 - **No visual or functional changes** — only HTML semantics corrected
 - **Files modified**: `src/components/ems/audio-reviewer-section.tsx` (lines 447-448, 552-553)
+
+---
+Task ID: 13
+Agent: Main Agent
+Task: Improve offline capability — auto-cache audio and images on install
+
+Work Log:
+- Rewrote service worker (`public/sw.js`) from v3 to v4 with major offline improvements:
+  - Added dedicated `AUDIO_CACHE` for audio files, separate from static/media caches
+  - Added all 9 audio tracks to install-time precache list (previously not cached)
+  - Added all 15 equipment images and 15 infographic images to precache (updated to match actual files)
+  - Added `/audio/` prefix to cache-first routes for seamless offline playback
+  - Added `DOWNLOAD_ALL_AUDIO` message handler with per-track progress reporting
+  - Added `GET_OFFLINE_STATUS` message handler for cache status queries
+  - Increased media cache limit from 150 to 200 entries
+- Updated `usePWA` hook (`src/hooks/use-pwa.ts`):
+  - Added `downloadAllAudio()` — triggers service worker to download all 9 audio tracks with progress
+  - Added `refreshOfflineStatus()` — queries service worker for audio/image cache counts
+  - Added `requestPersistentStorage()` — requests browser to prevent cache eviction
+  - Added `downloadProgress` and `isDownloading` state for download progress UI
+  - Added `formatBytes()` utility for human-readable storage sizes
+- Created `OfflineManagerSection` component (`src/components/ems/offline-manager-section.tsx`):
+  - Storage usage bar with quota display
+  - Audio tracks status with 9-segment progress indicator
+  - "Download All Audio (~52 MB)" button with progress animation
+  - Images auto-cache status display
+  - Persistent storage request card
+  - Refresh and Clear Cache action buttons
+  - Online/offline awareness — disables download when offline
+- Integrated into Settings section (`settings-section.tsx`) as new card
+- Added 8 bilingual translation keys (EN/Fil) for offline manager
+- Fixed audio file filenames from spaces to URL-safe names (9 files renamed)
+- Fixed `useTranslation` import path in offline-manager-section.tsx
+
+Stage Summary:
+- **Full offline audio support** — all 9 audio tracks are pre-cached on service worker install
+- **Full offline image support** — all equipment and infographic images pre-cached
+- **Offline Manager UI** in Settings section with download progress, storage usage, and cache controls
+- **Dedicated AUDIO_CACHE** prevents audio from being evicted by media cache trimming
+- **Cache-first strategy** for audio files ensures instant playback even offline
+- **Persistent storage** option to prevent browser from clearing cached data
+- **Lint passes clean** — 0 errors, dev server compiles with HTTP 200
