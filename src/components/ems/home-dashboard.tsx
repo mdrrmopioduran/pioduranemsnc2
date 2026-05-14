@@ -4,6 +4,7 @@ import React from 'react'
 import { useAppStore, getLevelFromXp, getXpForNextLevel, BADGE_DEFINITIONS } from '@/store/app-store'
 import { useTranslation } from '@/hooks/use-translation'
 import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { roadmapTopics } from '@/data/roadmap'
 import { cn } from '@/lib/utils'
 import {
@@ -16,14 +17,252 @@ import {
   CheckCircle2,
   Play,
   ArrowRight,
-  CreditCard,
   Timer,
   LetterText,
   Pill,
   FlaskConical,
-  Sparkles,
   Target,
+  Headphones,
+  Wrench,
+  ImageIcon,
+  ListMusic,
+  Mic,
+  Heart,
+  ShieldCheck,
+  Layers,
+  Maximize2,
+  Stethoscope,
+  Sparkles,
 } from 'lucide-react'
+import Image from 'next/image'
+
+// ==================== FEATURE CARD DATA ====================
+
+const audioReviewerCategories = ['BLS', 'Assessment', 'Simulation', 'Safety', 'First Aid']
+const audioReviewerIcons = [Heart, ClipboardCheck, Mic, ShieldCheck, Heart]
+
+function AudioReviewerFeatureCard({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <button
+      onClick={onClick}
+      className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-500 via-pink-600 to-purple-700 dark:from-rose-700 dark:via-pink-800 dark:to-purple-900 p-5 text-white text-left shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] w-full"
+    >
+      {/* Decorative elements */}
+      <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
+      <div className="absolute -bottom-6 -left-6 w-20 h-20 rounded-full bg-white/5 pointer-events-none" />
+      <div className="absolute top-1/2 -right-4 -translate-y-1/2 w-20 h-20 rounded-xl bg-white/5 rotate-12 pointer-events-none" />
+
+      {/* Floating audio bars decoration */}
+      <div className="absolute bottom-4 right-4 flex items-end gap-[3px] h-12 opacity-20 pointer-events-none">
+        {[60, 100, 40, 80, 55, 90, 35, 70].map((h, i) => (
+          <div
+            key={i}
+            className="w-[3px] rounded-full bg-white"
+            style={{ height: `${h}%`, animationDelay: `${i * 0.15}s` }}
+          />
+        ))}
+      </div>
+
+      <div className="relative z-10">
+        {/* Icon */}
+        <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center mb-3 shadow-sm group-hover:bg-white/30 transition-colors">
+          <Headphones className="w-6 h-6" />
+        </div>
+
+        {/* Title */}
+        <h3 className="text-lg font-bold mb-1">{t('home.audioReviewer')}</h3>
+        <p className="text-[12px] text-white/70 leading-relaxed mb-3 line-clamp-2">
+          {t('home.audioReviewerDesc')}
+        </p>
+
+        {/* Stats badges */}
+        <div className="flex items-center gap-2 flex-wrap mb-3">
+          <Badge className="text-[10px] bg-white/20 text-white border-0 gap-1 font-medium">
+            <ListMusic className="w-3 h-3" /> 9 {t('home.tracks')}
+          </Badge>
+          <Badge className="text-[10px] bg-white/20 text-white border-0 gap-1 font-medium">
+            6 {t('home.categories')}
+          </Badge>
+        </div>
+
+        {/* Category pills */}
+        <div className="flex flex-wrap gap-1 mb-3">
+          {audioReviewerCategories.map((cat, i) => {
+            const CatIcon = audioReviewerIcons[i]
+            return (
+              <span key={cat} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-[10px] text-white/80 font-medium">
+                <CatIcon className="w-2.5 h-2.5" />
+                {cat}
+              </span>
+            )
+          })}
+        </div>
+
+        {/* CTA */}
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-white group-hover:gap-2.5 transition-all">
+          <Play className="w-4 h-4" />
+          {t('home.startListening')}
+          <ArrowRight className="w-4 h-4 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+        </div>
+      </div>
+    </button>
+  )
+}
+
+// Equipment preview images (first 4)
+const equipmentPreviewImages = [
+  '/equipment/equipment_p1_img1.png',
+  '/equipment/equipment_p2_img1.png',
+  '/equipment/equipment_p3_img1.png',
+  '/equipment/equipment_p4_img1.png',
+]
+
+function EquipmentGalleryFeatureCard({ onClick, reviewedCount }: { onClick: () => void; reviewedCount: number }) {
+  const { t } = useTranslation()
+  return (
+    <button
+      onClick={onClick}
+      className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-teal-500 via-emerald-600 to-cyan-700 dark:from-teal-700 dark:via-emerald-800 dark:to-cyan-900 p-5 text-white text-left shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] w-full"
+    >
+      {/* Decorative elements */}
+      <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
+      <div className="absolute -bottom-4 -left-4 w-16 h-16 rounded-full bg-white/5 pointer-events-none" />
+
+      <div className="relative z-10">
+        {/* Icon */}
+        <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center mb-3 shadow-sm group-hover:bg-white/30 transition-colors">
+          <Wrench className="w-6 h-6" />
+        </div>
+
+        {/* Title */}
+        <h3 className="text-lg font-bold mb-1">{t('home.equipmentGallery')}</h3>
+        <p className="text-[12px] text-white/70 leading-relaxed mb-3 line-clamp-2">
+          {t('home.equipmentGalleryDesc')}
+        </p>
+
+        {/* Stats badges */}
+        <div className="flex items-center gap-2 flex-wrap mb-3">
+          <Badge className="text-[10px] bg-white/20 text-white border-0 gap-1 font-medium">
+            <Layers className="w-3 h-3" /> 15 {t('home.items')}
+          </Badge>
+          <Badge className="text-[10px] bg-white/20 text-white border-0 gap-1 font-medium">
+            9 {t('home.equipCategories')}
+          </Badge>
+          {reviewedCount > 0 && (
+            <Badge className="text-[10px] bg-emerald-400/30 text-emerald-100 border-0 gap-1 font-medium">
+              <CheckCircle2 className="w-3 h-3" /> {reviewedCount} {t('home.reviewed')}
+            </Badge>
+          )}
+        </div>
+
+        {/* Preview images grid */}
+        <div className="grid grid-cols-4 gap-1.5 mb-3">
+          {equipmentPreviewImages.map((src, i) => (
+            <div key={i} className="aspect-square rounded-lg overflow-hidden bg-white/10 border border-white/10">
+              <Image
+                src={src}
+                alt={`Equipment ${i + 1}`}
+                width={60}
+                height={60}
+                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                unoptimized
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* CTA */}
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-white group-hover:gap-2.5 transition-all">
+          <Maximize2 className="w-4 h-4" />
+          {t('home.exploreEquipment')}
+          <ArrowRight className="w-4 h-4 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+        </div>
+      </div>
+    </button>
+  )
+}
+
+// Infographic preview images (first 3)
+const infographicPreviewImages = [
+  '/infographics/aha_2025_cpr_flowchart_1.jpg',
+  '/infographics/chain_of_survival_infographic_1.jpg',
+  '/infographics/start_triage_flowchart_1.jpg',
+]
+
+function InfographicGalleryFeatureCard({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <button
+      onClick={onClick}
+      className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 dark:from-amber-700 dark:via-orange-800 dark:to-red-800 p-5 text-white text-left shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] w-full"
+    >
+      {/* Decorative elements */}
+      <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
+      <div className="absolute -bottom-6 -left-6 w-20 h-20 rounded-full bg-white/5 pointer-events-none" />
+
+      <div className="relative z-10">
+        {/* Icon */}
+        <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center mb-3 shadow-sm group-hover:bg-white/30 transition-colors">
+          <ImageIcon className="w-6 h-6" />
+        </div>
+
+        {/* Title */}
+        <h3 className="text-lg font-bold mb-1">{t('home.infographicGallery')}</h3>
+        <p className="text-[12px] text-white/70 leading-relaxed mb-3 line-clamp-2">
+          {t('home.infographicGalleryDesc')}
+        </p>
+
+        {/* Stats badges */}
+        <div className="flex items-center gap-2 flex-wrap mb-3">
+          <Badge className="text-[10px] bg-white/20 text-white border-0 gap-1 font-medium">
+            <ImageIcon className="w-3 h-3" /> 15 {t('home.infographics')}
+          </Badge>
+          <Badge className="text-[10px] bg-white/20 text-white border-0 gap-1 font-medium">
+            8 {t('home.categories')}
+          </Badge>
+        </div>
+
+        {/* Preview images with tilt effect */}
+        <div className="flex gap-2 mb-3 -space-x-1">
+          {infographicPreviewImages.map((src, i) => (
+            <div
+              key={i}
+              className={cn(
+                'w-16 h-20 rounded-lg overflow-hidden border-2 border-white/20 shadow-md flex-shrink-0',
+                i === 0 && '-rotate-3 group-hover:rotate-0 transition-transform duration-300',
+                i === 1 && 'translate-y-1 rotate-2 group-hover:rotate-0 transition-transform duration-300',
+                i === 2 && '-rotate-2 translate-y-2 group-hover:rotate-0 transition-transform duration-300',
+              )}
+            >
+              <Image
+                src={src}
+                alt={`Infographic ${i + 1}`}
+                width={64}
+                height={80}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                unoptimized
+              />
+            </div>
+          ))}
+          {/* More indicator */}
+          <div className="w-10 h-20 rounded-lg bg-white/15 border-2 border-white/20 flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
+            <span className="text-xs font-bold text-white/80">+12</span>
+          </div>
+        </div>
+
+        {/* CTA */}
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-white group-hover:gap-2.5 transition-all">
+          <Maximize2 className="w-4 h-4" />
+          {t('home.viewInfographics')}
+          <ArrowRight className="w-4 h-4 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+        </div>
+      </div>
+    </button>
+  )
+}
+
+// ==================== MAIN DASHBOARD ====================
 
 export function HomeDashboard() {
   const {
@@ -62,6 +301,7 @@ export function HomeDashboard() {
   const streak = progress.streak
   const badgesEarned = progress.badges.length
   const totalBadges = BADGE_DEFINITIONS.length
+  const equipmentReviewed = progress.equipmentReviewed?.length || 0
 
   // Daily challenge check (safe for SSR)
   const challengeDoneToday = mounted && todayStr ? progress.dailyChallengeCompleted?.startsWith(todayStr) : false
@@ -214,6 +454,22 @@ export function HomeDashboard() {
             </div>
           </Card>
         ))}
+      </div>
+
+      {/* ─── Main Features Section ─── */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <Sparkles className="w-4 h-4 text-amber-500" />
+          <h3 className="text-sm font-semibold text-foreground">{t('home.mainFeatures')}</h3>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <AudioReviewerFeatureCard onClick={() => navigateTo('study', 'audio-reviewer')} />
+          <EquipmentGalleryFeatureCard
+            onClick={() => navigateTo('visual', 'equipment')}
+            reviewedCount={equipmentReviewed}
+          />
+          <InfographicGalleryFeatureCard onClick={() => navigateTo('visual', 'infographics')} />
+        </div>
       </div>
 
       {/* ─── Daily Challenge Banner ─── */}

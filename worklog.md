@@ -1294,3 +1294,43 @@ Stage Summary:
 - **Cache-first strategy** for audio files ensures instant playback even offline
 - **Persistent storage** option to prevent browser from clearing cached data
 - **Lint passes clean** — 0 errors, dev server compiles with HTTP 200
+
+---
+Task ID: 10
+Agent: Main Agent
+Task: Add Audio Reviewer, Equipment Gallery, and Infographic Gallery as main feature cards on HOME dashboard
+
+Work Log:
+- Read worklog.md to understand current project state
+- Explored HOME dashboard component (home-dashboard.tsx), audio-reviewer-section.tsx, visual-section.tsx
+- Designed and implemented 3 rich feature card components:
+  1. **AudioReviewerFeatureCard** — Rose/pink gradient card with headphone icon, track info (9 tracks, 6 categories), category pills (BLS, Assessment, Simulation, Safety, First Aid), animated audio bars decoration, "Start Listening" CTA
+  2. **EquipmentGalleryFeatureCard** — Teal/emerald gradient card with wrench icon, equipment stats (15 items, 9 categories), 4 equipment preview thumbnails from /public/equipment/, reviewed count badge, "Explore Equipment" CTA
+  3. **InfographicGalleryFeatureCard** — Amber/orange gradient card with image icon, infographic stats (15 infographics, 8 categories), 3 tilted infographic preview thumbnails from /public/infographics/ with "+12" indicator, "View Infographics" CTA
+- Added "Main Features" section between Quick Stats and Daily Challenge with Sparkles icon header
+- Feature cards arranged in responsive 3-column grid (1 col mobile, 3 cols desktop)
+- Each card navigates to the respective section: study/audio-reviewer, visual/equipment, visual/infographics
+- Added 15 bilingual translation keys (EN/Fil) in src/data/translations.ts for all new UI text
+- Cards use hover animations (translateY, shadow, scale), gradient backgrounds, decorative elements
+- Fixed lint error: added missing `Sparkles` import from lucide-react
+- Verified with agent-browser snapshot: all 3 cards render correctly with proper content
+- Verified with VLM screenshot analysis: design follows modern UI/UX principles
+
+### Files Modified:
+- `/home/z/my-project/src/components/ems/home-dashboard.tsx` — Added 3 feature card components + Main Features section
+- `/home/z/my-project/src/data/translations.ts` — Added 15 bilingual translation keys (home.mainFeatures, home.audioReviewer, home.audioReviewerDesc, home.tracks, home.startListening, home.equipmentGallery, home.equipmentGalleryDesc, home.items, home.equipCategories, home.reviewed, home.exploreEquipment, home.infographicGallery, home.infographicGalleryDesc, home.infographics, home.viewInfographics)
+
+### Verification Results:
+- ✅ `bun run lint` — 0 errors, 0 warnings
+- ✅ Dev server compiles and returns HTTP 200
+- ✅ agent-browser snapshot confirms all 3 feature cards with correct content
+- ✅ No existing functionality broken — all changes are additive
+
+Stage Summary:
+- **3 visually rich feature cards** added to HOME dashboard with gradient backgrounds, preview thumbnails, stats badges, and CTAs
+- **Audio Reviewer card** — Rose gradient, animated audio bars, 9 tracks, 6 categories
+- **Equipment Gallery card** — Teal gradient, 4 equipment image previews, reviewed count
+- **Infographic Gallery card** — Amber gradient, 3 tilted infographic previews, "+12" indicator
+- **Full bilingual support** (EN/Fil) for all new UI text
+- **Responsive design** — 1 col mobile, 3 col desktop
+- **Navigation** — Each card clicks through to its respective section/subsection
