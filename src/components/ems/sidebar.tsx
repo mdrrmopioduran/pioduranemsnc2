@@ -55,7 +55,6 @@ const navItems: NavItem[] = [
       { id: 'acronyms', labelKey: 'sub.acronyms', miniIcon: <LetterText className="w-3 h-3" /> },
       { id: 'definitions', labelKey: 'sub.definitions', miniIcon: <ScanEye className="w-3 h-3" /> },
       { id: 'drugs', labelKey: 'sub.drugs', miniIcon: <Pill className="w-3 h-3" /> },
-      { id: 'flashcards', labelKey: 'sub.flashcards', miniIcon: <CreditCard className="w-3 h-3" /> },
       { id: 'notes', labelKey: 'sub.notes', miniIcon: <StickyNote className="w-3 h-3" /> },
       { id: 'audio-reviewer', labelKey: 'sub.audio-reviewer', miniIcon: <Headphones className="w-3 h-3" /> },
       { id: 'ai-assistant', labelKey: 'sub.ai-assistant', miniIcon: <Sparkles className="w-3 h-3" /> },

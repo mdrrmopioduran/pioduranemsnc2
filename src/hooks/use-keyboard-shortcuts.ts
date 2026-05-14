@@ -91,8 +91,7 @@ export function useKeyboardShortcuts() {
       case 'f':
         e.preventDefault()
         setActiveSection('study')
-        // Small delay to ensure section is set before navigating to sub
-        setTimeout(() => setActiveSubSection('flashcards'), 0)
+        setTimeout(() => setActiveSubSection('notes'), 0)
         break
       case 't':
         e.preventDefault()

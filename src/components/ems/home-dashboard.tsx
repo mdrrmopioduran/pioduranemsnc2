@@ -87,14 +87,6 @@ export function HomeDashboard() {
       hover: 'hover:bg-teal-100 dark:hover:bg-teal-950/60',
     },
     {
-      icon: <CreditCard className="w-5 h-5" />,
-      label: t('home.flashcards'),
-      section: 'study' as const,
-      sub: 'flashcards',
-      bg: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400',
-      hover: 'hover:bg-emerald-100 dark:hover:bg-emerald-950/60',
-    },
-    {
       icon: <Timer className="w-5 h-5" />,
       label: t('home.focusTimer'),
       section: 'settings' as const,

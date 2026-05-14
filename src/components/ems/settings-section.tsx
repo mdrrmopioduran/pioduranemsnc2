@@ -193,7 +193,7 @@ const SHORTCUTS: ShortcutItem[] = [
   { keys: ['5'], descriptionKey: 'shortcuts.sectionSettings', category: 'navigation' },
   { keys: ['H'], descriptionKey: 'shortcuts.toggleSidebar', category: 'navigation' },
   // Study Tools
-  { keys: ['F'], descriptionKey: 'shortcuts.goToFlashcards', category: 'studyTools' },
+  { keys: ['F'], descriptionKey: 'shortcuts.goToNotes', category: 'studyTools' },
   { keys: ['T'], descriptionKey: 'shortcuts.startFocusTimer', category: 'studyTools' },
   { keys: ['N'], descriptionKey: 'shortcuts.goToNotes', category: 'studyTools' },
   { keys: ['Q'], descriptionKey: 'shortcuts.startQuiz', category: 'studyTools' },

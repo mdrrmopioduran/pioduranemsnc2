@@ -13,7 +13,6 @@ import {
   GraduationCap, Map, BookMarked, HelpCircle, FileQuestion,
   CreditCard
 } from 'lucide-react'
-import { allFlashcards } from '@/data/flashcards'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/hooks/use-translation'
 import { Badge } from '@/components/ui/badge'
@@ -86,7 +85,6 @@ const subLabels: Record<string, string> = {
   quiz: 'Pre-Self Exam',
   simulation: 'Simulation',
   'pre-assessment': 'Pre-Assessment (Group)',
-  flashcards: 'Flashcards',
   'daily-challenge': 'Daily Challenge',
   notes: 'Notes',
 }
@@ -308,26 +306,11 @@ export function GlobalSearch() {
       }
     })
 
-    // Search flashcards
-    allFlashcards.forEach(fc => {
-      if (
-        fc.front.toLowerCase().includes(q) ||
-        fc.back.toLowerCase().includes(q)
-      ) {
-        results.push({
-          section: 'study' as Section,
-          sub: 'flashcards',
-          label: fc.front,
-          type: 'Flashcard',
-        })
-      }
-    })
-
     // Search sub-sections
     Object.entries(subLabels).forEach(([id, label]) => {
       if (label.toLowerCase().includes(q)) {
         let section: Section = 'roadmap'
-        if (['acronyms', 'definitions', 'drugs', 'flashcards', 'notes'].includes(id)) section = 'study'
+        if (['acronyms', 'definitions', 'drugs', 'notes'].includes(id)) section = 'study'
         else if (['diagrams', 'infographics'].includes(id)) section = 'visual'
         else if (['quiz', 'simulation', 'pre-assessment', 'daily-challenge'].includes(id)) section = 'assessment'
         results.push({ section, sub: id, label, type: 'Page' })

@@ -269,7 +269,7 @@ export function SmartReviewSection() {
     }
     if (item.actionType === 'flashcards') {
       setActiveSection('study')
-      setActiveSubSection('flashcards')
+      setActiveSubSection('competencies')
       return
     }
     // Quiz — start smart review session
