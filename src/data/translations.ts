@@ -397,6 +397,12 @@ export const translations: Record<TranslationKey, { en: string; fil: string }> =
   'daily.keepPracticing': { en: 'Keep practicing for the exam!', fil: 'Magpatuloy sa pagsasanay para sa pagsusulit!' },
 
   // ─── Notes ──────────────────────────────────────────────────
+  'sub.audio-reviewer': { en: 'Audio Reviewer', fil: 'Audio Reviewer' },
+  'audio.title': { en: 'Voice Reviewer Podcasts', fil: 'Voice Reviewer Podcasts' },
+  'audio.subtitle': { en: 'Listen to audio reviewer podcasts for exam preparation', fil: 'Makinig sa audio reviewer podcasts para sa pagsusulit' },
+  'audio.nowPlaying': { en: 'Now Playing', fil: 'Kasalukuyang Pinapatugtog' },
+  'audio.completed': { en: 'Completed', fil: 'Ntapos na' },
+
   'sub.notes': { en: 'Notes', fil: 'Mga Tala' },
   'notes.title': { en: 'My Notes', fil: 'Aking Mga Tala' },
   'notes.subtitle': { en: 'Create personal study notes to remember key concepts', fil: 'Gumawa ng personal na tala upang tandaan ang mga mahalagang konsepto' },

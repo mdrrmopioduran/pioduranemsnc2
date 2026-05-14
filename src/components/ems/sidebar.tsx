@@ -12,7 +12,7 @@ import {
   Siren, Users, FileSearch, Link2, LetterText,
   Pill, ScanEye, Brain, Monitor, FlaskConical,
   Trophy, Wrench, MessageSquare, Sparkles, CreditCard,
-  CalendarDays, StickyNote
+  CalendarDays, StickyNote, Headphones
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ConnectionStatusBadge } from '@/components/ems/pwa-components'
@@ -57,6 +57,7 @@ const navItems: NavItem[] = [
       { id: 'drugs', labelKey: 'sub.drugs', miniIcon: <Pill className="w-3 h-3" /> },
       { id: 'flashcards', labelKey: 'sub.flashcards', miniIcon: <CreditCard className="w-3 h-3" /> },
       { id: 'notes', labelKey: 'sub.notes', miniIcon: <StickyNote className="w-3 h-3" /> },
+      { id: 'audio-reviewer', labelKey: 'sub.audio-reviewer', miniIcon: <Headphones className="w-3 h-3" /> },
       { id: 'ai-assistant', labelKey: 'sub.ai-assistant', miniIcon: <Sparkles className="w-3 h-3" /> },
     ],
   },
