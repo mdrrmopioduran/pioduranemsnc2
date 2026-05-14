@@ -444,9 +444,17 @@ export function AudioReviewerSection() {
                 >
                   <CardContent className="p-0">
                     {/* Track header row */}
-                    <button
-                      className="w-full text-left p-3 sm:p-4 flex items-center gap-3 hover:bg-muted/30 transition-colors"
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      className="w-full text-left p-3 sm:p-4 flex items-center gap-3 hover:bg-muted/30 transition-colors cursor-pointer"
                       onClick={() => selectTrack(track)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          selectTrack(track)
+                        }
+                      }}
                     >
                       {/* Play button / Index */}
                       <div
@@ -542,7 +550,7 @@ export function AudioReviewerSection() {
                           )} />
                         </button>
                       </div>
-                    </button>
+                    </div>
 
                     {/* Expanded description + progress (mobile & when active) */}
                     <AnimatePresence>

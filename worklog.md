@@ -1231,3 +1231,24 @@ Stage Summary:
 - Mobile header-content gap fix still pending
 - HOME Dashboard page could use more dynamic content
 - Voice Reviewer module (Audio Reviewer) already implemented in previous session
+
+---
+Task ID: 12
+Agent: Main Agent
+Task: Fix nested `<button>` hydration error in AudioReviewerSection
+
+Work Log:
+- User reported hydration error: `<button>` cannot be a descendant of `<button>` in AudioReviewerSection
+- Error trace showed outer `<button>` on line 447 wrapping inner `<Button>` (line 513) and expand `<button>` (line 532)
+- Changed outer `<button>` element (track row wrapper) to `<div role="button" tabIndex={0}>` with:
+  - `cursor-pointer` class for proper pointer
+  - `onKeyDown` handler for Enter/Space key accessibility
+- Changed corresponding closing `</button>` to `</div>`
+- Verified: `bun run lint` passes with 0 errors
+- Verified: dev server compiles with HTTP 200 (transient 500 during hot reload resolved automatically)
+
+Stage Summary:
+- **Nested button hydration error fixed** in audio-reviewer-section.tsx
+- **Accessibility preserved** with `role="button"`, `tabIndex={0}`, and `onKeyDown` handler
+- **No visual or functional changes** — only HTML semantics corrected
+- **Files modified**: `src/components/ems/audio-reviewer-section.tsx` (lines 447-448, 552-553)
