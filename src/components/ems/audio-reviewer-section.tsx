@@ -22,7 +22,7 @@ interface AudioTrack {
   id: string
   title: string
   titleFil: string
-  filename: string
+  url: string // CDN or local audio URL
   duration: number // seconds (estimated, will be updated)
   category: 'assessment' | 'simulation' | 'safety' | 'first-aid' | 'bls' | 'general'
   icon: React.ElementType
@@ -36,7 +36,7 @@ const audioTracks: AudioTrack[] = [
     id: 'patient-assessment-bls',
     title: 'Patient Assessment and BLS Skills',
     titleFil: 'Patient Assessment at Basic Life Support (BLS) Skills',
-    filename: 'patient-assessment-bls-skills.mp3',
+    url: 'https://cdn.ng-resource.com/product/resource/notegpt/podcast/2026/05/14/podcast_d8cb12ce-ae17-4c5d-a968-11f1c10fbc50-1778768267.mp3',
     duration: 0,
     category: 'bls',
     icon: Heart,
@@ -48,7 +48,7 @@ const audioTracks: AudioTrack[] = [
     id: 'ems-assessment-podcast',
     title: 'EMS Assessment Podcast Simulation',
     titleFil: 'Simulation ng EMS Assessment sa Podcast',
-    filename: 'ems-assessment-podcast-simulation.mp3',
+    url: 'https://cdn.ng-resource.com/product/resource/notegpt/podcast/2026/05/14/podcast_837a542a-7f2d-4e5b-b0e9-6dd609952ab8-1778767547.mp3',
     duration: 0,
     category: 'assessment',
     icon: Mic,
@@ -60,7 +60,7 @@ const audioTracks: AudioTrack[] = [
     id: 'ems-nc2-qa',
     title: 'EMS NC II Assessment Q&A',
     titleFil: 'Mga Tanong at Sagot sa EMS NC II Assessment',
-    filename: 'ems-nc2-assessment-qa.mp3',
+    url: '/audio/ems-nc2-assessment-qa.mp3',
     duration: 0,
     category: 'assessment',
     icon: GraduationCap,
@@ -72,7 +72,7 @@ const audioTracks: AudioTrack[] = [
     id: 'vehicular-accident-sim',
     title: 'Vehicular Accident Response Simulation',
     titleFil: 'Simulation ng Vehicular Accident Response',
-    filename: 'vehicular-accident-response.mp3',
+    url: 'https://cdn.ng-resource.com/product/resource/notegpt/podcast/2026/05/14/podcast_10126e0c-4be6-467e-910c-3a377e7fed7b-1778763719.mp3',
     duration: 0,
     category: 'simulation',
     icon: Truck,
@@ -84,7 +84,7 @@ const audioTracks: AudioTrack[] = [
     id: 'first-aid-guide',
     title: 'Quick First Aid Guide',
     titleFil: 'Mabilisang Gabay sa Unang Lunas',
-    filename: 'quick-first-aid-guide.mp3',
+    url: 'https://cdn.ng-resource.com/product/resource/notegpt/podcast/2026/05/14/podcast_09a03211-b267-4a5d-bf44-ca3ed97eba9e-1778770743.mp3',
     duration: 0,
     category: 'first-aid',
     icon: AlertTriangle,
@@ -96,7 +96,7 @@ const audioTracks: AudioTrack[] = [
     id: 'road-safety-ep1',
     title: 'Road Safety Tips for EMS Drivers (EP1)',
     titleFil: 'Road Safety Tips para sa EMS Drivers (EP1)',
-    filename: 'road-safety-tips-ep1.mp3',
+    url: 'https://cdn.ng-resource.com/product/resource/notegpt/podcast/2026/05/14/podcast_248c0c25-03ac-4451-81b5-28f582ffc8b7-1778769242.mp3',
     duration: 0,
     category: 'safety',
     icon: ShieldCheck,
@@ -108,7 +108,7 @@ const audioTracks: AudioTrack[] = [
     id: 'road-safety-ep2',
     title: 'Road Safety Tips for EMS Drivers (EP2)',
     titleFil: 'Road Safety Tips para sa EMS Drivers (EP2)',
-    filename: 'road-safety-tips-ep2.mp3',
+    url: 'https://cdn.ng-resource.com/product/resource/notegpt/podcast/2026/05/14/podcast_e6340e0e-67c7-41bc-b7ea-7bed879d44db-1778770610.mp3',
     duration: 0,
     category: 'safety',
     icon: ShieldCheck,
@@ -120,7 +120,7 @@ const audioTracks: AudioTrack[] = [
     id: 'proper-banding',
     title: 'Proper Bandaging Techniques',
     titleFil: 'Tamang Paraan ng Pagbibenda',
-    filename: 'proper-bandaging-techniques.mp3',
+    url: 'https://cdn.ng-resource.com/product/resource/notegpt/podcast/2026/05/14/podcast_a4b2aa1a-2284-498e-bcab-316ee55e5380-1778769577.mp3',
     duration: 0,
     category: 'first-aid',
     icon: BookOpen,
@@ -132,7 +132,7 @@ const audioTracks: AudioTrack[] = [
     id: 'assessment-guide',
     title: 'Assessment Guide',
     titleFil: 'Gabay sa Assessment',
-    filename: 'assessment-guide.mp3',
+    url: 'https://cdn.ng-resource.com/product/resource/notegpt/podcast/2026/05/14/podcast_efae7425-c68e-46ca-882b-81da8be7898b-1778769022.mp3',
     duration: 0,
     category: 'assessment',
     icon: ClipboardCheck,
@@ -273,7 +273,7 @@ export function AudioReviewerSection() {
 
     // Reset audio source
     if (audioRef.current) {
-      audioRef.current.src = `/audio/${track.filename}`
+      audioRef.current.src = track.url
       audioRef.current.load()
       audioRef.current.play().then(() => {
         setIsLoading(false)
@@ -366,7 +366,7 @@ export function AudioReviewerSection() {
     audioTracks.forEach(track => {
       const a = new Audio()
       a.preload = 'metadata'
-      a.src = `/audio/${track.filename}`
+      a.src = track.url
       a.addEventListener('loadedmetadata', () => {
         setTrackDurations(prev => ({ ...prev, [track.id]: a.duration }))
       })
